@@ -1,0 +1,52 @@
+# Bench 1 — AgileX NERO 7-DOF + AGX Claw Gripper (robolab-pi-nero)
+backend: hardware
+can_channel: can0
+host: "0.0.0.0"
+port: 8090
+go2rtc_url: "http://127.0.0.1:1984"
+camera_stream: "bench1_cam"
+
+safety:
+  # Panel soft limits with safety margin inside L2
+  joint_min_deg: [-152.0, -97.0, -155.0, -55.0, -155.0, -40.0, -88.0]
+  joint_max_deg: [152.0, 97.0, 155.0, 120.0, 155.0, 53.0, 88.0]
+
+  # Verified from open_nero URDF + live firmware get_flange_pose() (0.008 mm match)
+  tip_offset_in_flange_m: [-0.1733, 0.0, -0.0235]
+  z_table_m: -0.0094
+
+  # 3-tier Z floor
+  z_tip_normal_min_m: 0.020   # +20 mm above tabletop (default safe operation)
+  z_tip_pick_min_m: 0.005     # +5 mm hard physical floor (explicit pick mode)
+  z_flange_min_m: 0.045       # wrist housing clearance if pitched sideways
+  z_max_m: 0.78
+
+  # Bench 1 XY workspace box (m, base frame; arm faces -X over bench)
+  x_min_m: -0.72
+  x_max_m: 0.35
+  y_min_m: -0.55
+  y_max_m: 0.55
+
+  # Speed caps (%)
+  max_speed_normal_pct: 40
+  max_speed_pick_pct: 15
+  ready_speed_pct: 15
+  pre_park_speed_pct: 15
+  park_descent_speed_pct: 5
+
+  # 50 Hz STREAM_JS shaper & watchdog
+  stream_hz: 50.0
+  stream_max_vel_deg_s: 35.0
+  stream_max_acc_deg_s2: 120.0
+  stream_ramp_in_s: 0.40
+  stream_stale_timeout_s: 0.25
+
+  # Gripper limits
+  gripper_min_m: 0.0
+  gripper_max_m: 0.10
+  gripper_max_force_n: 3.0
+
+  # Bench 1 calibrated poses (deg)
+  ready_joints_deg: [0.0, 25.0, 0.0, 75.0, 0.0, 15.0, 0.0]
+  park_joints_deg: [4.08, 40.82, -3.27, 102.09, 5.12, -6.47, 22.98]
+  pre_park_delta_deg: [0.0, -6.0, 0.0, -8.0, 0.0, 0.0, 0.0]

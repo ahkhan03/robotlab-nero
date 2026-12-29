@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NERO Control — Bench 1 L1+L2 Console</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-2: #192233;
+    --border: #253147;
+    --text: #e6edf7;
+    --muted: #8a9bb5;
+    --accent: #3b82f6;
+    --accent-hi: #60a5fa;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: 16px;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+  }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--mono);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .pill.ok { color: #86efac; border-color: #166534; background: #052e16; }
+  .pill.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+  .pill.danger { color: #fecaca; border-color: #991b1b; background: #450a0a; }
+  .pill.info { color: #93c5fd; border-color: #1e40af; background: #172554; }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  }
+  button:hover:not(:disabled) { background: #233047; border-color: #3b4f73; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.primary { background: #1d4ed8; border-color: #2563eb; }
+  button.primary:hover:not(:disabled) { background: #2563eb; }
+  button.ok { background: #15803d; border-color: #16a34a; }
+  button.ok:hover:not(:disabled) { background: #16a34a; }
+  button.warn { background: #b45309; border-color: #d97706; }
+  button.warn:hover:not(:disabled) { background: #d97706; }
+  button.danger { background: #b91c1c; border-color: #ef4444; }
+  button.danger:hover:not(:disabled) { background: #dc2626; }
+  button.sm { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(420px, 1.25fr) minmax(380px, 1fr);
+    gap: 16px;
+    padding: 16px 20px 28px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1024px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+  }
+  .card-body { padding: 14px; }
+
+  /* Camera */
+  .cam-wrap {
+    position: relative;
+    background: #05070b;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .cam-wrap video, .cam-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .cam-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .cam-tag {
+    background: rgba(11, 15, 23, 0.78);
+    border: 1px solid rgba(255,255,255,0.14);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #dbeafe;
+  }
+
+  /* Metrics Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .metric {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .metric .val { font-family: var(--mono); font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+  /* Clearance bar */
+  .meter-wrap { margin-top: 10px; }
+  .meter-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .meter {
+    height: 10px;
+    background: #0a0e16;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .meter-fill {
+    height: 100%;
+    transition: width 0.12s linear, background 0.2s;
+  }
+
+  /* Controls */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .inline-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  input[type="range"] {
+    accent-color: var(--accent);
+    flex: 1;
+  }
+  select, input[type="number"] {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* Joints table */
+  .joint-row {
+    display: grid;
+    grid-template-columns: 34px 72px 1fr 122px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .joint-row:last-child { border-bottom: none; }
+  .j-name { font-family: var(--mono); font-weight: 700; color: var(--accent-hi); }
+  .j-val { font-family: var(--mono); text-align: right; font-size: 13px; }
+  .j-bar {
+    height: 8px;
+    background: #0a0e16;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+  }
+  .j-dot {
+    position: absolute;
+    top: -1px;
+    width: 10px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--accent-hi);
+    transform: translateX(-50%);
+  }
+  .j-btns { display: flex; gap: 4px; justify-content: flex-end; }
+
+  /* Event Log */
+  .log-box {
+    font-family: var(--mono);
+    font-size: 12px;
+    max-height: 190px;
+    overflow-y: auto;
+    background: #090d14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .log-line { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .log-line.warn { color: #fcd34d; }
+  .log-line.error { color: #fca5a5; }
+  .log-ts { color: var(--muted); margin-right: 8px; }
+
+  #toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    max-width: 440px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    z-index: 50;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  #toast.ok { background: #052e16; border: 1px solid #16a34a; color: #bbf7d0; }
+  #toast.err { background: #450a0a; border: 1px solid #ef4444; color: #fecaca; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span id="connDot" class="dot"></span>
+    <h1>AgileX NERO · Bench 1 L1+L2</h1>
+    <span id="backendPill" class="pill info">HW</span>
+    <span id="modePill" class="pill">CONNECTING</span>
+    <span id="hzPill" class="pill">CAN — Hz</span>
+  </div>
+  <div class="header-actions">
+    <span id="leasePill" class="pill">Lease: Free</span>
+    <button id="btnLease" class="primary" onclick="toggleLease()">Take Control</button>
+    <button class="warn" onclick="apiSimple('/api/hold', 'HOLD sent')">HOLD</button>
+    <button class="danger" onclick="apiSimple('/api/estop', 'E-STOP triggered')">E-STOP</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT COLUMN: CAMERA + POSE/SAFETY + LOG -->
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <h2 id="camTitle">Bench 1 Live View</h2>
+        <div class="btn-row">
+          <select id="camSrc" onchange="startCamera()">
+            <option value="bench1_cam">1080p Main</option>
+            <option value="bench1_cam_sub">720p Sub</option>
+          </select>
+          <select id="camMode" onchange="startCamera()">
+            <option value="mse">MSE (Low Latency)</option>
+            <option value="mjpeg">Live MJPEG</option>
+            <option value="mp4">HTTP MP4</option>
+            <option value="jpeg">Snapshot (2 fps)</option>
+          </select>
+          <button class="sm" onclick="startCamera()">Reconnect</button>
+        </div>
+      </div>
+      <div class="cam-wrap">
+        <video id="camVideo" autoplay muted playsinline></video>
+        <img id="camImg" alt="Bench 1 camera snapshot" style="display:none" />
+        <div id="camNotice" style="display:none; text-align:center; padding:24px; color:var(--muted); max-width:440px;">
+          <div style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px;">Native 3D MuJoCo Viewer Active</div>
+          <div style="font-size:13px;">Watch the robot live in the desktop 3D window. Run <code style="color:var(--accent-hi)">scripts/run_mujoco_sim.py</code> without <code style="color:var(--accent-hi)">--viewer</code> to stream the 3 virtual cameras here.</div>
+        </div>
+        <div class="cam-overlay">
+          <span id="camStatus" class="cam-tag">CAM: connecting…</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Cartesian Pose &amp; 3-Tier Z-Floor Guard</h2>
+        <span id="floorPill" class="pill info">Floor: NORMAL (≥20 mm)</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="metric">
+            <div class="label">Flange XYZ (m)</div>
+            <div id="flangeXyz" class="val">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Flange RPY (deg)</div>
+            <div id="flangeRpy" class="val">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Gripper Tip XYZ (m)</div>
+            <div id="tipXyz" class="val">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Arm Status / Motion</div>
+            <div id="armStatus" class="val" style="font-size:12px">—</div>
+          </div>
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-head">
+            <span>Tabletop Tip Clearance (<span class="mono">z_tip − z_table</span>)</span>
+            <strong id="clearVal" style="font-family:var(--mono)">— mm</strong>
+          </div>
+          <div class="meter">
+            <div id="clearFill" class="meter-fill" style="width:0%; background:var(--ok)"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>L2 Supervisor Event Log</h2>
+        <span id="errPill" class="pill" style="display:none"></span>
+      </div>
+      <div class="card-body">
+        <div id="logBox" class="log-box">Waiting for telemetry…</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT COLUMN: CONTROLS + GRIPPER + JOINTS -->
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <h2>Lifecycle &amp; Safe Macros</h2>
+        <span id="armBadge" class="pill">DISARMED</span>
+      </div>
+      <div class="card-body">
+        <div class="btn-row">
+          <button id="btnEnable" class="ok" onclick="cmdLease('/api/enable', {})">Enable</button>
+          <button id="btnDisable" onclick="cmdLease('/api/disable', {})">Disable</button>
+          <button id="btnReady" class="primary" onclick="cmdLease('/api/ready', {speed_pct: getSpeed(), wait: false})">Go Ready (Hover)</button>
+          <button id="btnPark" class="warn" onclick="cmdPark()">Slow Park &amp; Disarm</button>
+          <button id="btnClearEstop" onclick="cmdLease('/api/clear_estop', {})" style="display:none">Clear E-Stop</button>
+        </div>
+        <div class="inline-row">
+          <span style="color:var(--muted); font-size:12px">Speed Cap:</span>
+          <input id="speedSlider" type="range" min="5" max="40" value="15" oninput="document.getElementById('speedVal').textContent=this.value+'%'" />
+          <strong id="speedVal" style="font-family:var(--mono); width:38px; text-align:right">15%</strong>
+          <select id="floorSelect" onchange="setFloorMode(this.value)">
+            <option value="normal">Normal (≥20 mm)</option>
+            <option value="pick">Slow Pick (≥5 mm)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>AGX Claw Gripper</h2>
+        <span id="gripBadge" class="pill">— mm · — N</span>
+      </div>
+      <div class="card-body">
+        <div class="meter" style="margin-bottom:10px">
+          <div id="gripFill" class="meter-fill" style="width:0%; background:var(--accent-hi)"></div>
+        </div>
+        <div class="inline-row" style="margin-top:0">
+          <span style="color:var(--muted); font-size:12px">Width:</span>
+          <input id="gripSlider" type="range" min="0" max="100" value="0" oninput="document.getElementById('gripTarget').textContent=this.value+' mm'" />
+          <strong id="gripTarget" style="font-family:var(--mono); width:52px; text-align:right">0 mm</strong>
+          <button class="sm primary" id="btnGripGo" onclick="sendGripper(Number(document.getElementById('gripSlider').value)/1000)">Move</button>
+        </div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="sm" id="btnGrip0" onclick="sendGripper(0.0)">Close (0 mm)</button>
+          <button class="sm" id="btnGrip50" onclick="sendGripper(0.05)">Half (50 mm)</button>
+          <button class="sm" id="btnGrip85" onclick="sendGripper(0.085)">Open (85 mm)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>7-DOF Joints (L2 Guarded Nudge)</h2>
+        <div style="display:flex; align-items:center; gap:6px">
+          <span style="font-size:12px; color:var(--muted)">Step:</span>
+          <select id="stepDeg">
+            <option value="2">2°</option>
+            <option value="5" selected>5°</option>
+            <option value="10">10°</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body" id="jointsContainer"></div>
+    </section>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const LIMITS = [
+  [-152, 152], [-97, 97], [-155, 155], [-55, 120], [-155, 155], [-40, 53], [-88, 88]
+];
+let leaseToken = null;
+let hbTimer = null;
+let latestState = null;
+let stateWs = null;
+let camWs = null;
+let camJpegTimer = null;
+let camRendererEnabled = true;
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : 'ok';
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, isErr ? 5000 : 2500);
+}
+
+function getSpeed() {
+  return Number(document.getElementById('speedSlider').value) || 15;
+}
+
+function getFloor() {
+  return document.getElementById('floorSelect').value || 'normal';
+}
+
+function buildJointRows() {
+  const host = document.getElementById('jointsContainer');
+  host.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const row = document.createElement('div');
+    row.className = 'joint-row';
+    row.innerHTML = `
+      <span class="j-name">J${i + 1}</span>
+      <span id="jv${i}" class="j-val">0.00°</span>
+      <div class="j-bar" title="Limits [${LIMITS[i][0]}°, ${LIMITS[i][1]}°]">
+        <div id="jd${i}" class="j-dot" style="left:50%"></div>
+      </div>
+      <div class="j-btns">
+        <button class="sm j-nudge" onclick="nudgeJoint(${i}, -1)">−</button>
+        <button class="sm j-nudge" onclick="nudgeJoint(${i}, +1)">+</button>
+      </div>
+    `;
+    host.appendChild(row);
+  }
+}
+
+async function apiPost(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+async function apiSimple(path, okMsg) {
+  try {
+    await apiPost(path, {});
+    toast(okMsg);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function toggleLease() {
+  if (leaseToken) {
+    try {
+      await apiPost('/api/lease/release', { token: leaseToken });
+    } catch (_) {}
+    clearLeaseLocal();
+    toast('Control lease released');
+    return;
+  }
+  try {
+    const force = latestState && latestState.lease && !leaseToken;
+    const data = await apiPost('/api/lease/acquire', {
+      owner: 'web-dashboard',
+      ttl_s: 20.0,
+      force: Boolean(force)
+    });
+    leaseToken = data.token;
+    clearInterval(hbTimer);
+    hbTimer = setInterval(async () => {
+      if (!leaseToken) return;
+      try {
+        await apiPost('/api/lease/heartbeat', { token: leaseToken });
+      } catch (_) {
+        clearLeaseLocal();
+        toast('Lease expired or preempted', true);
+      }
+    }, 6000);
+    updateButtons();
+    toast('Control lease acquired');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+function clearLeaseLocal() {
+  leaseToken = null;
+  clearInterval(hbTimer);
+  hbTimer = null;
+  updateButtons();
+}
+
+async function cmdLease(path, body) {
+  if (!leaseToken) {
+    toast('Click "Take Control" first to acquire the motion lease', true);
+    return;
+  }
+  try {
+    await apiPost(path, Object.assign({ token: leaseToken }, body));
+    toast(`OK: ${path.replace('/api/', '')}`);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function cmdPark() {
+  try {
+    await apiPost('/api/park', { token: leaseToken, disarm: true });
+    toast('Slow park & disarm complete');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function setFloorMode(mode) {
+  if (!leaseToken) return;
+  try {
+    await apiPost('/api/floor_mode', { token: leaseToken, floor_mode: mode });
+    toast(`Floor mode -> ${mode.toUpperCase()}`);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function sendGripper(widthM) {
+  await cmdLease('/api/gripper', { width_m: widthM, force_n: 1.0, wait_s: 0.0 });
+}
+
+async function nudgeJoint(idx, sign) {
+  if (!latestState) return;
+  const step = Number(document.getElementById('stepDeg').value) || 5;
+  const target = [...latestState.joints_deg];
+  target[idx] = Number((target[idx] + sign * step).toFixed(2));
+  await cmdLease('/api/move_j', {
+    joints_deg: target,
+    speed_pct: getSpeed(),
+    floor_mode: getFloor(),
+    wait: false
+  });
+}
+
+function updateButtons() {
+  const hasLease = Boolean(leaseToken);
+  const armed = Boolean(latestState && latestState.armed);
+  const estopped = Boolean(latestState && latestState.mode === 'estopped');
+  document.getElementById('btnLease').textContent = hasLease ? 'Release Control' : 'Take Control';
+  document.getElementById('btnLease').className = hasLease ? 'warn' : 'primary';
+  document.getElementById('btnEnable').disabled = !hasLease || armed || estopped;
+  document.getElementById('btnDisable').disabled = !hasLease || !armed;
+  document.getElementById('btnReady').disabled = !hasLease || !armed || estopped;
+  document.getElementById('btnClearEstop').style.display = estopped ? 'inline-block' : 'none';
+  document.getElementById('btnClearEstop').disabled = !hasLease;
+  for (const id of ['btnGripGo', 'btnGrip0', 'btnGrip50', 'btnGrip85']) {
+    document.getElementById(id).disabled = !hasLease || estopped;
+  }
+  document.querySelectorAll('.j-nudge').forEach(b => { b.disabled = !hasLease || !armed || estopped; });
+}
+
+function renderState(s, events) {
+  latestState = s;
+  const dot = document.getElementById('connDot');
+  dot.className = 'dot ' + (s.connected && s.ready ? (s.mode === 'estopped' ? 'err' : 'ok') : 'warn');
+
+  const mp = document.getElementById('modePill');
+  mp.textContent = s.mode.toUpperCase();
+  mp.className = 'pill ' + (
+    s.mode === 'estopped' || s.mode === 'fault' ? 'danger' :
+    s.mode === 'stream_js' || s.mode === 'moving_ptp' || s.mode === 'parking' ? 'warn' :
+    s.armed ? 'ok' : ''
+  );
+
+  document.getElementById('hzPill').textContent = `${s.backend === 'mujoco' ? 'SIM' : 'CAN'} ${s.can_hz.toFixed(0)} Hz`;
+  const bp = document.getElementById('backendPill');
+  bp.textContent = s.backend === 'mujoco' ? 'MUJOCO SIM' : s.backend === 'sim' ? 'MOCK SIM' : 'REAL HW';
+  bp.className = 'pill ' + (s.backend === 'hardware' ? 'ok' : 'warn');
+  const lp = document.getElementById('leasePill');
+  if (s.lease) {
+    lp.textContent = `Lease: ${s.lease.owner} (${s.lease.remaining_s.toFixed(0)}s)`;
+    lp.className = 'pill ' + (leaseToken ? 'ok' : 'warn');
+  } else {
+    lp.textContent = 'Lease: Free';
+    lp.className = 'pill';
+    if (leaseToken) clearLeaseLocal();
+  }
+
+  const ab = document.getElementById('armBadge');
+  ab.textContent = s.armed ? 'ARMED' : 'DISARMED';
+  ab.className = 'pill ' + (s.armed ? 'ok' : '');
+
+  const fp = document.getElementById('floorPill');
+  fp.textContent = s.floor_mode === 'pick' ? 'Floor: PICK (≥5 mm)' : 'Floor: NORMAL (≥20 mm)';
+  fp.className = 'pill ' + (s.floor_mode === 'pick' ? 'warn' : 'info');
+
+  const f = s.flange_pose;
+  document.getElementById('flangeXyz').textContent = `${f[0].toFixed(3)}, ${f[1].toFixed(3)}, ${f[2].toFixed(3)}`;
+  document.getElementById('flangeRpy').textContent = `${(f[3]*57.2958).toFixed(1)}, ${(f[4]*57.2958).toFixed(1)}, ${(f[5]*57.2958).toFixed(1)}`;
+  const t = s.tip_xyz;
+  document.getElementById('tipXyz').textContent = `${t[0].toFixed(3)}, ${t[1].toFixed(3)}, ${t[2].toFixed(3)}`;
+  document.getElementById('armStatus').textContent = `${s.arm_status} · ${s.motion_status.split('(')[0]}`;
+
+  const clearMm = s.tip_z_clearance_m * 1000;
+  document.getElementById('clearVal').textContent = `${clearMm.toFixed(1)} mm`;
+  const pct = Math.max(0, Math.min(100, (clearMm / 300) * 100));
+  const cf = document.getElementById('clearFill');
+  cf.style.width = `${pct}%`;
+  cf.style.background = clearMm < 5 ? 'var(--danger)' : clearMm < 20 ? 'var(--warn)' : 'var(--ok)';
+
+  const gmm = s.gripper.width_m * 1000;
+  document.getElementById('gripBadge').textContent = `${gmm.toFixed(1)} mm · ${s.gripper.force_n.toFixed(2)} N`;
+  document.getElementById('gripFill').style.width = `${Math.max(0, Math.min(100, gmm))}%`;
+
+  for (let i = 0; i < 7; i++) {
+    const deg = s.joints_deg[i];
+    document.getElementById(`jv${i}`).textContent = `${deg.toFixed(2)}°`;
+    const [lo, hi] = LIMITS[i];
+    const p = Math.max(0, Math.min(100, ((deg - lo) / (hi - lo)) * 100));
+    document.getElementById(`jd${i}`).style.left = `${p}%`;
+  }
+
+  if (events) {
+    const box = document.getElementById('logBox');
+    box.innerHTML = events.slice().reverse().map(ev => {
+      const d = new Date(ev.ts * 1000).toTimeString().slice(0, 8);
+      return `<div class="log-line ${ev.level}"><span class="log-ts">${d}</span>${ev.msg}</div>`;
+    }).join('');
+  }
+  updateButtons();
+}
+
+function connectStateWs() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  stateWs = new WebSocket(`${proto}://${location.host}/ws/state?hz=12`);
+  stateWs.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    renderState(msg.state, msg.events);
+  };
+  stateWs.onclose = () => {
+    document.getElementById('connDot').className = 'dot err';
+    document.getElementById('modePill').textContent = 'OFFLINE';
+    setTimeout(connectStateWs, 1500);
+  };
+}
+
+// --- Camera playback via go2rtc proxy (/cam/ws MSE, /cam/stream.mp4, /cam/frame.jpeg) ---
+function stopCamera() {
+  if (camWs) { try { camWs.close(); } catch (_) {} camWs = null; }
+  clearInterval(camJpegTimer);
+  camJpegTimer = null;
+  const video = document.getElementById('camVideo');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
+
+function startCamera() {
+  stopCamera();
+  const src = document.getElementById('camSrc').value;
+  const mode = document.getElementById('camMode').value;
+  const video = document.getElementById('camVideo');
+  const img = document.getElementById('camImg');
+  const notice = document.getElementById('camNotice');
+  const tag = document.getElementById('camStatus');
+
+  if (!camRendererEnabled) {
+    video.style.display = 'none';
+    img.style.display = 'none';
+    notice.style.display = 'block';
+    tag.textContent = 'CAM: 3D Viewer Window';
+    return;
+  }
+  notice.style.display = 'none';
+
+  if (mode === 'mjpeg') {
+    video.style.display = 'none';
+    img.style.display = 'block';
+    img.src = `/cam/mjpeg?src=${encodeURIComponent(src)}&fps=15&t=${Date.now()}`;
+    tag.textContent = `CAM: LIVE MJPEG (${src})`;
+    return;
+  }
+
+  if (mode === 'jpeg') {
+    video.style.display = 'none';
+    img.style.display = 'block';
+    const tick = () => {
+      img.src = `/cam/frame.jpeg?src=${encodeURIComponent(src)}&t=${Date.now()}`;
+      tag.textContent = `CAM: JPEG (${src})`;
+    };
+    tick();
+    camJpegTimer = setInterval(tick, 500);
+    return;
+  }
+
+  video.style.display = 'block';
+  img.style.display = 'none';
+
+  if (mode === 'mp4' || typeof MediaSource === 'undefined') {
+    video.src = `/cam/stream.mp4?src=${encodeURIComponent(src)}`;
+    video.play().catch(() => {});
+    tag.textContent = `CAM: HTTP MP4 (${src})`;
+    return;
+  }
+
+  // MSE over WebSocket to go2rtc proxy
+  tag.textContent = `CAM: MSE connecting (${src})…`;
+  const ms = new MediaSource();
+  video.src = URL.createObjectURL(ms);
+  ms.addEventListener('sourceopen', () => {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/cam/ws?src=${encodeURIComponent(src)}`);
+    ws.binaryType = 'arraybuffer';
+    camWs = ws;
+    let sb = null;
+    const queue = [];
+
+    const flush = () => {
+      if (!sb || sb.updating || queue.length === 0) return;
+      try {
+        sb.appendBuffer(queue.shift());
+        if (video.buffered.length > 0) {
+          const end = video.buffered.end(video.buffered.length - 1);
+          if (end - video.currentTime > 1.5) video.currentTime = end - 0.15;
+        }
+      } catch (e) {
+        queue.length = 0;
+      }
+    };
+
+    ws.onopen = () => {
+      const codecs = [
+        'avc1.640029', 'avc1.64002A', 'avc1.4D4029', 'avc1.42E01E', 'mp4a.40.2'
+      ].filter(c => MediaSource.isTypeSupported(`video/mp4; codecs="${c}"`) || MediaSource.isTypeSupported(`audio/mp4; codecs="${c}"`));
+      ws.send(JSON.stringify({ type: 'mse', value: codecs.join(',') || 'avc1.640029,avc1.42E01E' }));
+    };
+
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'mse' && !sb && ms.readyState === 'open') {
+          try {
+            sb = ms.addSourceBuffer(msg.value);
+            sb.mode = 'segments';
+            sb.addEventListener('updateend', flush);
+            tag.textContent = `CAM: LIVE MSE (${src})`;
+            video.play().catch(() => {});
+          } catch (e) {
+            tag.textContent = 'CAM: MSE codec unsupported, switching to MP4';
+            document.getElementById('camMode').value = 'mp4';
+            startCamera();
+          }
+        }
+      } else if (sb) {
+        queue.push(new Uint8Array(ev.data));
+        if (queue.length > 30) queue.splice(0, queue.length - 5);
+        flush();
+      }
+    };
+
+    ws.onerror = () => {
+      tag.textContent = 'CAM: WS error, falling back to JPEG';
+      document.getElementById('camMode').value = 'jpeg';
+      startCamera();
+    };
+  });
+}
+
+async function initConsole() {
+  buildJointRows();
+  try {
+    const cfg = await fetch('/api/config').then(r => r.json());
+    const sel = document.getElementById('camSrc');
+    if (cfg.camera_streams && cfg.camera_streams.length) {
+      sel.innerHTML = cfg.camera_streams.map(
+        c => `<option value="${c.id}">${c.label}</option>`
+      ).join('');
+    }
+    if (cfg.camera_backend === 'mujoco') {
+      camRendererEnabled = cfg.renderer_enabled !== false;
+      document.getElementById('camTitle').textContent = 'Bench 1 Digital Twin (MuJoCo Virtual Camera)';
+      document.getElementById('camMode').value = 'mjpeg';
+    } else {
+      camRendererEnabled = true;
+      document.getElementById('camTitle').textContent = 'Bench 1 Live View (Tapo C100 via go2rtc)';
+      document.getElementById('camMode').value = 'mse';
+    }
+  } catch (_) {}
+  connectStateWs();
+  startCamera();
+}
+
+initConsole();
+</script>
+</body>
+</html>

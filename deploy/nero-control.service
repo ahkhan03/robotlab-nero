@@ -1,0 +1,18 @@
+[Unit]
+Description=AgileX NERO L1+L2 Control Daemon (Bench 1)
+After=network-online.target sys-subsystem-net-devices-can0.device go2rtc.service
+Wants=network-online.target go2rtc.service
+
+[Service]
+Type=simple
+User=robolab
+WorkingDirectory=/home/robolab/nero_control
+ExecStart=/home/robolab/nero_control/.venv/bin/nero-daemon --config /home/robolab/nero_control/config/bench1_nero.yaml
+Restart=on-failure
+RestartSec=3
+# Critical: allow clean SIGTERM so pyAgxArm calls disconnect() and never wedges candleLight USB-CAN
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
